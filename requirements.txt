@@ -1,0 +1,15 @@
+# Core dependencies - Windows compatible (no C compilation needed)
+fastapi==0.110.0
+uvicorn[standard]==0.27.1
+python-jose[cryptography]==3.3.0
+passlib[argon2]==1.7.4
+python-multipart==0.0.9
+cryptography==42.0.5
+httpx==0.27.0
+aiofiles==23.2.1
+Pillow==10.2.0
+requests==2.31.0
+
+# For Hive/Steem/Golos (optional, may require build tools)
+# Uncomment on Linux or Mac, or install separately on Windows with C++ Build Tools
+# beem==0.24.26

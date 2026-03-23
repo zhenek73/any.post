@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SocialPost — мультиплатформенный постинг</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<style>
+:root {
+  --sidebar-width: 240px;
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #242736;
+  --border: #2e3347;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --accent: #6366f1;
+  --accent2: #818cf8;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+/* ── Sidebar ── */
+#sidebar {
+  position: fixed; top: 0; left: 0; height: 100vh;
+  width: var(--sidebar-width); background: var(--bg2);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  z-index: 100; transition: transform .25s;
+}
+#sidebar .logo {
+  padding: 20px 16px 16px;
+  font-size: 1.2rem; font-weight: 700; letter-spacing: .5px;
+  color: var(--accent2); border-bottom: 1px solid var(--border);
+}
+#sidebar .logo span { color: var(--text2); font-weight: 400; font-size: .8rem; display: block; }
+.nav-item-custom {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 16px; cursor: pointer; border-radius: 8px;
+  margin: 2px 8px; color: var(--text2); transition: all .15s;
+  font-size: .9rem;
+}
+.nav-item-custom:hover { background: var(--bg3); color: var(--text); }
+.nav-item-custom.active { background: var(--accent); color: #fff; }
+.nav-item-custom .icon { font-size: 1.1rem; width: 22px; text-align: center; }
+.sidebar-section { padding: 8px 16px 4px; font-size: .7rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+.sidebar-footer { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
+.user-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg3); border-radius: 8px; }
+.user-avatar { width: 32px; height: 32px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }
+.user-name { font-size: .85rem; font-weight: 500; }
+.user-action { cursor: pointer; color: var(--text2); font-size: .75rem; }
+.user-action:hover { color: var(--danger); }
+
+/* ── Main ── */
+#main { margin-left: var(--sidebar-width); min-height: 100vh; padding: 24px; }
+.page { display: none; }
+.page.active { display: block; }
+.page-header { margin-bottom: 24px; }
+.page-header h2 { font-size: 1.4rem; font-weight: 700; }
+.page-header p { color: var(--text2); font-size: .9rem; margin-top: 4px; }
+
+/* ── Cards ── */
+.card-sp {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+}
+
+/* ── Forms ── */
+.form-label-sp { font-size: .85rem; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: block; }
+.input-sp {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: .95rem;
+  outline: none; transition: border .15s;
+}
+.input-sp:focus { border-color: var(--accent); }
+.input-sp::placeholder { color: var(--text2); }
+textarea.input-sp { resize: vertical; font-family: monospace; }
+.btn-primary-sp {
+  background: var(--accent); color: #fff; border: none; padding: 10px 24px;
+  border-radius: 8px; font-weight: 600; cursor: pointer; transition: background .15s; font-size: .95rem;
+}
+.btn-primary-sp:hover { background: var(--accent2); }
+.btn-primary-sp:disabled { opacity: .5; cursor: not-allowed; }
+.btn-secondary-sp {
+  background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+  padding: 10px 20px; border-radius: 8px; font-weight: 500; cursor: pointer; font-size: .9rem;
+}
+.btn-secondary-sp:hover { background: var(--border); }
+.btn-danger-sp {
+  background: transparent; color: var(--danger); border: 1px solid var(--danger);
+  padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: .8rem;
+}
+.btn-danger-sp:hover { background: var(--danger); color: #fff; }
+
+/* ── Platform grid ── */
+.platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.platform-card {
+  background: var(--bg3); border: 2px solid var(--border); border-radius: 10px;
+  padding: 14px 10px; text-align: center; cursor: pointer; transition: all .15s; user-select: none;
+}
+.platform-card:hover { border-color: var(--accent); }
+.platform-card.selected { border-color: var(--accent); background: rgba(99,102,241,.12); }
+.platform-card .p-icon { font-size: 1.8rem; margin-bottom: 6px; }
+.platform-card .p-name { font-size: .8rem; font-weight: 600; }
+.platform-card .p-type { font-size: .7rem; color: var(--text2); margin-top: 2px; }
+.platform-card .p-configured { font-size: .65rem; color: var(--success); margin-top: 4px; }
+.platform-card .p-notconfigured { font-size: .65rem; color: var(--warning); margin-top: 4px; }
+
+/* ── Tag input ── */
+.tag-input-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; min-height: 44px; align-items: center; cursor: text; }
+.tag-chip { background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 20px; font-size: .78rem; display: flex; align-items: center; gap: 6px; }
+.tag-chip .remove { cursor: pointer; opacity: .7; }
+.tag-chip .remove:hover { opacity: 1; }
+.tag-input-field { border: none; background: transparent; color: var(--text); outline: none; font-size: .9rem; min-width: 80px; flex: 1; }
+
+/* ── Upload zone ── */
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 32px;
+  text-align: center; cursor: pointer; transition: all .15s; color: var(--text2);
+}
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(99,102,241,.07); color: var(--text); }
+.upload-zone .icon { font-size: 2rem; margin-bottom: 8px; }
+.images-preview { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.img-thumb { position: relative; width: 80px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.img-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.img-thumb .remove-img { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,.7); color: #fff; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: .65rem; cursor: pointer; }
+
+/* ── Markdown editor ── */
+.md-toolbar { display: flex; gap: 4px; padding: 8px; background: var(--bg3); border: 1px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; flex-wrap: wrap; }
+.md-btn { background: none; border: none; color: var(--text2); padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: .85rem; }
+.md-btn:hover { background: var(--border); color: var(--text); }
+#bodyEditor { border-radius: 0 0 8px 8px !important; min-height: 200px; }
+.md-preview { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-height: 200px; line-height: 1.7; }
+.md-preview img { max-width: 100%; border-radius: 6px; margin: 8px 0; }
+.md-preview h1, .md-preview h2, .md-preview h3 { margin: 16px 0 8px; color: var(--text); }
+.md-preview p { margin-bottom: 12px; }
+.md-preview code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: .85em; }
+.md-preview pre { background: var(--bg); padding: 12px; border-radius: 8px; overflow-x: auto; margin: 12px 0; }
+.md-preview blockquote { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--text2); }
+
+/* ── Tab switch ── */
+.tab-switch { display: flex; gap: 4px; background: var(--bg3); padding: 4px; border-radius: 8px; margin-bottom: 8px; width: fit-content; }
+.tab-btn { padding: 6px 16px; border-radius: 6px; border: none; background: none; color: var(--text2); cursor: pointer; font-size: .85rem; }
+.tab-btn.active { background: var(--accent); color: #fff; }
+
+/* ── Result badges ── */
+.result-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+.result-badge.success { background: rgba(34,197,94,.15); color: var(--success); }
+.result-badge.failed { background: rgba(239,68,68,.15); color: var(--danger); }
+.result-badge.partial { background: rgba(245,158,11,.15); color: var(--warning); }
+.result-badge.publishing { background: rgba(99,102,241,.15); color: var(--accent2); }
+
+/* ── History list ── */
+.post-item { padding: 16px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: flex-start; }
+.post-item:last-child { border-bottom: none; }
+.post-item-body { flex: 1; }
+.post-title { font-weight: 600; font-size: .95rem; margin-bottom: 4px; }
+.post-meta { font-size: .75rem; color: var(--text2); display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ── Key cards ── */
+.key-item { display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; }
+.key-platform { display: flex; align-items: center; gap: 10px; }
+.key-icon { font-size: 1.4rem; }
+.key-info .name { font-weight: 600; font-size: .9rem; }
+.key-info .account { font-size: .78rem; color: var(--text2); }
+.key-status { font-size: .75rem; }
+
+/* ── Auth ── */
+#authOverlay {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; z-index: 1000;
+}
+.auth-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 100%; max-width: 400px; }
+.auth-logo { text-align: center; margin-bottom: 28px; }
+.auth-logo h1 { font-size: 1.6rem; font-weight: 800; color: var(--accent2); }
+.auth-logo p { color: var(--text2); font-size: .85rem; margin-top: 4px; }
+.auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+.auth-tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: var(--text2); font-weight: 500; font-size: .9rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.auth-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+.form-group { margin-bottom: 16px; }
+
+/* ── Loading spinner ── */
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ── */
+#toastContainer { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 9999; }
+.toast-sp { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: .88rem; display: flex; align-items: center; gap: 10px; min-width: 240px; box-shadow: 0 8px 32px rgba(0,0,0,.4); animation: slideIn .25s ease; }
+.toast-sp.success { border-left: 3px solid var(--success); }
+.toast-sp.error { border-left: 3px solid var(--danger); }
+.toast-sp.info { border-left: 3px solid var(--accent); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ── Dashboard stats ── */
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; text-align: center; }
+.stat-num { font-size: 2rem; font-weight: 700; color: var(--accent2); }
+.stat-label { font-size: .8rem; color: var(--text2); margin-top: 4px; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.open { transform: translateX(0); }
+  #main { margin-left: 0; }
+  .platform-grid { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- Auth Overlay -->
+<div id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <h1>🌐 SocialPost</h1>
+      <p>Постинг во все платформы за один клик</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Войти</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">Регистрация</div>
+    </div>
+    <div id="loginForm">
+      <div class="form-group">
+        <label class="form-label-sp">Логин</label>
+        <input id="loginUsername" class="input-sp" type="text" placeholder="username" autocomplete="username"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label-sp">Пароль</label>
+        <input id="loginPassword" class="input-sp" type="password" placeholder="••••••" autocomplete="current-password"/>
+      </div>
+      <button class="btn-primary-sp" style="width:100%;margin-top:8px" onclick="doLogin()">Войти</button>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label class="form-label-sp">Логин</label>
+        <input id="regUsername" class="input-sp" type="text" placeholder="username"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label-sp">Email (опционально)</label>
+        <input id="regEmail" class="input-sp" type="email" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label-sp">Пароль</label>
+        <input id="regPassword" class="input-sp" type="password" placeholder="мин. 6 символов"/>
+      </div>
+      <button class="btn-primary-sp" style="width:100%;margin-top:8px" onclick="doRegister()">Создать аккаунт</button>
+    </div>
+    <div id="authError" style="display:none;color:var(--danger);font-size:.82rem;margin-top:12px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<div id="sidebar">
+  <div class="logo">
+    🌐 SocialPost
+    <span>мультиплатформенный постинг</span>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding: 8px 0">
+    <div class="sidebar-section">Основное</div>
+    <div class="nav-item-custom active" onclick="navigate('dashboard')">
+      <span class="icon"><i class="bi bi-speedometer2"></i></span> Дашборд
+    </div>
+    <div class="nav-item-custom" onclick="navigate('compose')">
+      <span class="icon"><i class="bi bi-pencil-square"></i></span> Написать пост
+    </div>
+    <div class="nav-item-custom" onclick="navigate('history')">
+      <span class="icon"><i class="bi bi-clock-history"></i></span> История
+    </div>
+    <div class="sidebar-section" style="margin-top:16px">Настройки</div>
+    <div class="nav-item-custom" onclick="navigate('keys')">
+      <span class="icon"><i class="bi bi-key"></i></span> Ключи & Аккаунты
+    </div>
+    <div class="nav-item-custom" onclick="navigate('about')">
+      <span class="icon"><i class="bi bi-info-circle"></i></span> О сервисе
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="sidebarAvatar">?</div>
+      <div style="flex:1">
+        <div class="user-name" id="sidebarUsername">—</div>
+        <div class="user-action" onclick="doLogout()"><i class="bi bi-box-arrow-right"></i> Выйти</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div id="main">
+
+  <!-- Dashboard -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>Дашборд</h2>
+      <p>Обзор активности и быстрые действия</p>
+    </div>
+    <div class="row g-3 mb-4" id="statsRow">
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num" id="statTotal">—</div><div class="stat-label">Всего постов</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num" id="statPublished">—</div><div class="stat-label">Опубликовано</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num" id="statPlatforms">—</div><div class="stat-label">Платформ подключено</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num" id="statPartial">—</div><div class="stat-label">Частично / ошибки</div></div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card-sp">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="m-0" style="font-weight:700">Последние посты</h6>
+            <small style="color:var(--text2);cursor:pointer" onclick="navigate('history')">Все →</small>
+          </div>
+          <div id="dashRecentPosts"><div style="color:var(--text2);font-size:.85rem">Загрузка...</div></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card-sp">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="m-0" style="font-weight:700">Подключённые платформы</h6>
+            <small style="color:var(--text2);cursor:pointer" onclick="navigate('keys')">Настроить →</small>
+          </div>
+          <div id="dashPlatforms"><div style="color:var(--text2);font-size:.85rem">Загрузка...</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-3 text-center">
+      <button class="btn-primary-sp" onclick="navigate('compose')">
+        <i class="bi bi-plus-lg"></i> Написать новый пост
+      </button>
+    </div>
+  </div>
+
+  <!-- Compose -->
+  <div class="page" id="page-compose">
+    <div class="page-header">
+      <h2>Написать пост</h2>
+      <p>Один пост — сразу на все выбранные платформы</p>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <!-- Title -->
+        <div class="card-sp">
+          <label class="form-label-sp">Заголовок <span style="color:var(--danger)">*</span></label>
+          <input id="postTitle" class="input-sp" type="text" placeholder="Введите заголовок поста..."/>
+        </div>
+        <!-- Body -->
+        <div class="card-sp">
+          <label class="form-label-sp">Текст поста (Markdown) <span style="color:var(--danger)">*</span></label>
+          <div class="tab-switch">
+            <button class="tab-btn active" onclick="switchEditorTab('write')">✏️ Редактор</button>
+            <button class="tab-btn" onclick="switchEditorTab('preview')">👁 Превью</button>
+          </div>
+          <div id="editorPanel">
+            <div class="md-toolbar">
+              <button class="md-btn" title="Жирный" onclick="mdInsert('**','**')"><b>B</b></button>
+              <button class="md-btn" title="Курсив" onclick="mdInsert('*','*')"><i>I</i></button>
+              <button class="md-btn" title="Заголовок" onclick="mdInsert('\n## ','')">H</button>
+              <button class="md-btn" title="Ссылка" onclick="mdInsert('[текст](','url)')">🔗</button>
+              <button class="md-btn" title="Картинка" onclick="mdInsert('![alt](',')')">🖼</button>
+              <button class="md-btn" title="Код" onclick="mdInsert('`','`')">{"</>"}
+              </button>
+              <button class="md-btn" title="Цитата" onclick="mdInsert('\n> ','')">❝</button>
+              <button class="md-btn" title="Список" onclick="mdInsert('\n- ','')">≡</button>
+              <button class="md-btn" title="Разделитель" onclick="mdInsert('\n---\n','')">─</button>
+            </div>
+            <textarea id="bodyEditor" class="input-sp" rows="12" placeholder="Пишите в формате Markdown..."></textarea>
+          </div>
+          <div id="previewPanel" style="display:none">
+            <div class="md-preview" id="mdPreview"></div>
+          </div>
+        </div>
+        <!-- Tags -->
+        <div class="card-sp">
+          <label class="form-label-sp">Теги (Enter для добавления)</label>
+          <div class="tag-input-wrap" id="tagWrap" onclick="document.getElementById('tagInput').focus()">
+            <input id="tagInput" class="tag-input-field" placeholder="добавить тег..." maxlength="24"/>
+          </div>
+          <small style="color:var(--text2);font-size:.75rem;margin-top:6px;display:block">Первый тег = категория для блокчейн-платформ</small>
+        </div>
+        <!-- Images -->
+        <div class="card-sp">
+          <label class="form-label-sp">Изображения</label>
+          <div class="upload-zone" id="uploadZone">
+            <div class="icon">🖼️</div>
+            <div>Перетащите файлы или <span style="color:var(--accent);cursor:pointer" onclick="document.getElementById('fileInput').click()">выберите</span></div>
+            <div style="font-size:.75rem;margin-top:4px">JPEG, PNG, GIF, WEBP — до 10MB</div>
+          </div>
+          <input id="fileInput" type="file" accept="image/*" multiple style="display:none" onchange="handleFileSelect(event)"/>
+          <div class="images-preview" id="imagesPreview"></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <!-- Platforms -->
+        <div class="card-sp">
+          <label class="form-label-sp">Платформы для публикации</label>
+          <div class="platform-grid" id="platformGrid"></div>
+        </div>
+        <!-- Publish button -->
+        <div class="card-sp">
+          <div style="font-size:.82rem;color:var(--text2);margin-bottom:12px" id="publishNote">
+            <i class="bi bi-info-circle"></i> Убедитесь, что ключи для выбранных платформ настроены в <span style="color:var(--accent);cursor:pointer" onclick="navigate('keys')">Личном кабинете</span>
+          </div>
+          <button id="publishBtn" class="btn-primary-sp" style="width:100%" onclick="doPublish()">
+            <i class="bi bi-send"></i> Опубликовать
+          </button>
+          <div id="publishProgress" style="display:none;margin-top:12px;text-align:center">
+            <div class="spinner"></div>
+            <div style="color:var(--text2);font-size:.85rem;margin-top:8px">Публикация...</div>
+          </div>
+        </div>
+        <!-- Results -->
+        <div class="card-sp" id="publishResults" style="display:none">
+          <label class="form-label-sp">Результаты публикации</label>
+          <div id="publishResultsBody"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="page" id="page-history">
+    <div class="page-header">
+      <h2>История постов</h2>
+      <p>Все опубликованные материалы</p>
+    </div>
+    <div class="card-sp" style="padding:0;overflow:hidden">
+      <div id="historyList"><div style="padding:20px;color:var(--text2)">Загрузка...</div></div>
+    </div>
+  </div>
+
+  <!-- Keys -->
+  <div class="page" id="page-keys">
+    <div class="page-header">
+      <h2>Ключи и аккаунты</h2>
+      <p>Добавьте постинг-ключи для блокчейн-платформ и токены для соцсетей</p>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-5">
+        <div class="card-sp">
+          <h6 style="font-weight:700;margin-bottom:16px">Добавить / обновить ключ</h6>
+          <div class="form-group mb-3">
+            <label class="form-label-sp">Платформа</label>
+            <select id="keyPlatform" class="input-sp" onchange="onPlatformChange()">
+              <option value="">— выберите —</option>
+            </select>
+          </div>
+          <div id="keyFieldsWrap">
+            <div class="form-group mb-3">
+              <label class="form-label-sp">Имя аккаунта / логин</label>
+              <input id="keyAccountName" class="input-sp" type="text" placeholder="@username"/>
+            </div>
+            <div id="postingKeyField" class="form-group mb-3">
+              <label class="form-label-sp">Posting Key (приватный)</label>
+              <input id="keyPostingKey" class="input-sp" type="password" placeholder="5J... или начинается с 5"/>
+              <small style="color:var(--text2);font-size:.72rem;margin-top:4px;display:block">🔒 Хранится в зашифрованном виде на сервере</small>
+            </div>
+            <div id="accessTokenField" class="form-group mb-3" style="display:none">
+              <label class="form-label-sp">Access Token</label>
+              <input id="keyAccessToken" class="input-sp" type="password" placeholder="токен доступа..."/>
+            </div>
+            <div id="extraField" style="display:none">
+              <div class="form-group mb-3" id="extraFields"></div>
+            </div>
+            <button class="btn-primary-sp" style="width:100%" onclick="saveKey()">
+              <i class="bi bi-floppy"></i> Сохранить ключ
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="card-sp">
+          <h6 style="font-weight:700;margin-bottom:16px">Настроенные аккаунты</h6>
+          <div id="keysList"><div style="color:var(--text2);font-size:.85rem">Загрузка...</div></div>
+        </div>
+        <div class="card-sp" style="background:rgba(99,102,241,.07);border-color:var(--accent)">
+          <h6 style="font-weight:700;margin-bottom:8px;color:var(--accent2)"><i class="bi bi-shield-lock"></i> Безопасность</h6>
+          <p style="font-size:.82rem;color:var(--text2);line-height:1.6;margin:0">
+            Все ключи шифруются алгоритмом <strong>Fernet (AES-128)</strong> перед сохранением в базе.
+            Никогда не вводите <strong>Owner Key</strong> или <strong>Master Password</strong> — только <strong>Posting Key</strong>.
+            Для соцсетей используйте токены с минимальными правами (только запись в контент).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div class="page" id="page-about">
+    <div class="page-header">
+      <h2>О сервисе</h2>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card-sp">
+          <h6 style="font-weight:700;margin-bottom:12px">🟢 Реализовано</h6>
+          <div style="font-size:.88rem;line-height:2;color:var(--text2)">
+            <div><span style="color:var(--success)">✓</span> <strong>Hive</strong> — hive.blog, peakd.com, ecency.com</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Steemit</strong> — steemit.com</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Golos</strong> — golos.id</div>
+            <div><span style="color:var(--success)">✓</span> <strong>ВКонтакте</strong> — через VK API</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Telegram</strong> — Bot API в канал</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Facebook</strong> — Graph API</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Instagram</strong> — Meta Graph API (Business)</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Twitter / X</strong> — API v2</div>
+            <div><span style="color:var(--success)">✓</span> <strong>Яндекс Дзен</strong> — Publisher API</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card-sp">
+          <h6 style="font-weight:700;margin-bottom:12px">📋 Как пользоваться</h6>
+          <ol style="font-size:.85rem;color:var(--text2);padding-left:20px;line-height:2">
+            <li>Перейдите в <strong>Ключи и аккаунты</strong></li>
+            <li>Для Hive/Steemit/Golos введите Posting Key</li>
+            <li>Для ВК/Facebook/Instagram получите Access Token в настройках разработчика и вставьте сюда</li>
+            <li>Для Telegram создайте бота через @BotFather и добавьте его в канал</li>
+            <li>Перейдите в <strong>Написать пост</strong>, заполните форму</li>
+            <li>Выберите нужные платформы и нажмите <strong>Опубликовать</strong></li>
+          </ol>
+        </div>
+        <div class="card-sp">
+          <h6 style="font-weight:700;margin-bottom:8px">⚙️ Технический стек</h6>
+          <div style="font-size:.82rem;color:var(--text2);line-height:1.9">
+            Backend: Python + FastAPI + SQLite<br/>
+            Blockchain: beem (Hive/Steem/Golos)<br/>
+            Crypto: Fernet (AES-128) для ключей<br/>
+            Auth: JWT (7 дней)<br/>
+            Frontend: Bootstrap 5 + Vanilla JS
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const API = '';
+let token = localStorage.getItem('sp_token') || '';
+let currentUser = null;
+let allPlatforms = {};
+let userKeys = [];
+let uploadedImages = []; // [{filename, url}]
+let selectedPlatforms = new Set();
+let tags = [];
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t, i) => t.classList.toggle('active', (i === 0) === (tab === 'login')));
+  document.getElementById('loginForm').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? '' : 'none';
+  document.getElementById('authError').style.display = 'none';
+}
+async function doLogin() {
+  const u = document.getElementById('loginUsername').value.trim();
+  const p = document.getElementById('loginPassword').value;
+  try {
+    const r = await api('/api/login', 'POST', {username: u, password: p}, false);
+    token = r.access_token;
+    localStorage.setItem('sp_token', token);
+    await initApp();
+  } catch(e) {
+    showAuthError(e.message || 'Ошибка входа');
+  }
+}
+async function doRegister() {
+  const u = document.getElementById('regUsername').value.trim();
+  const e = document.getElementById('regEmail').value.trim();
+  const p = document.getElementById('regPassword').value;
+  try {
+    const r = await api('/api/register', 'POST', {username: u, password: p, email: e || null}, false);
+    token = r.access_token;
+    localStorage.setItem('sp_token', token);
+    await initApp();
+  } catch(err) {
+    showAuthError(err.message || 'Ошибка регистрации');
+  }
+}
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function doLogout() {
+  token = '';
+  localStorage.removeItem('sp_token');
+  location.reload();
+}
+// enter key on auth forms
+['loginPassword','loginUsername'].forEach(id => {
+  document.getElementById(id)?.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+});
+['regUsername','regEmail','regPassword'].forEach(id => {
+  document.getElementById(id)?.addEventListener('keydown', e => { if(e.key==='Enter') doRegister(); });
+});
+
+// ── API helper ─────────────────────────────────────────────────────────────
+async function api(path, method='GET', body=null, auth=true) {
+  const headers = {'Content-Type': 'application/json'};
+  if (auth && token) headers['Authorization'] = 'Bearer ' + token;
+  const opts = {method, headers};
+  if (body) opts.body = JSON.stringify(body);
+  const resp = await fetch(API + path, opts);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.detail || data.message || `HTTP ${resp.status}`);
+  return data;
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+async function initApp() {
+  try {
+    currentUser = await api('/api/me');
+    document.getElementById('authOverlay').style.display = 'none';
+    document.getElementById('sidebarUsername').textContent = currentUser.username;
+    document.getElementById('sidebarAvatar').textContent = currentUser.username[0].toUpperCase();
+    allPlatforms = await api('/api/platforms');
+    userKeys = await api('/api/keys');
+    populatePlatformSelect();
+    await loadDashboard();
+    await loadComposePlatforms();
+  } catch(e) {
+    if (token) { token = ''; localStorage.removeItem('sp_token'); }
+    // show auth overlay
+    document.getElementById('authOverlay').style.display = 'flex';
+  }
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item-custom').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page)?.classList.add('active');
+  const items = document.querySelectorAll('.nav-item-custom');
+  const map = {dashboard:0, compose:1, history:2, keys:3, about:4};
+  if (map[page] !== undefined) items[map[page]]?.classList.add('active');
+
+  if (page === 'history') loadHistory();
+  if (page === 'keys') loadKeys();
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'compose') loadComposePlatforms();
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const posts = await api('/api/posts');
+    document.getElementById('statTotal').textContent = posts.length;
+    document.getElementById('statPublished').textContent = posts.filter(p=>p.status==='published').length;
+    document.getElementById('statPlatforms').textContent = userKeys.length;
+    document.getElementById('statPartial').textContent = posts.filter(p=>p.status==='partial'||p.status==='failed').length;
+
+    const recentEl = document.getElementById('dashRecentPosts');
+    if (!posts.length) { recentEl.innerHTML = '<div style="color:var(--text2);font-size:.85rem">Постов пока нет</div>'; }
+    else {
+      recentEl.innerHTML = posts.slice(0,5).map(p => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:.88rem;font-weight:500">${escHtml(p.title)}</div>
+            <div style="font-size:.73rem;color:var(--text2)">${fmtDate(p.created_at)}</div>
+          </div>
+          <span class="result-badge ${p.status}">${statusLabel(p.status)}</span>
+        </div>`).join('');
+    }
+
+    const platEl = document.getElementById('dashPlatforms');
+    if (!userKeys.length) {
+      platEl.innerHTML = `<div style="color:var(--text2);font-size:.85rem">Нет настроенных платформ. <span style="color:var(--accent);cursor:pointer" onclick="navigate('keys')">Добавить →</span></div>`;
+    } else {
+      platEl.innerHTML = userKeys.map(k => `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:1.3rem">${allPlatforms[k.platform]?.icon || '🔑'}</span>
+          <div>
+            <div style="font-size:.88rem;font-weight:500">${allPlatforms[k.platform]?.name || k.platform}</div>
+            <div style="font-size:.73rem;color:var(--text2)">@${k.account_name}</div>
+          </div>
+          <span class="result-badge success" style="margin-left:auto">✓</span>
+        </div>`).join('');
+    }
+  } catch(e) { console.error(e); }
+}
+
+// ── Compose ────────────────────────────────────────────────────────────────
+async function loadComposePlatforms() {
+  userKeys = await api('/api/keys');
+  const grid = document.getElementById('platformGrid');
+  grid.innerHTML = Object.entries(allPlatforms).map(([id, info]) => {
+    const configured = userKeys.find(k => k.platform === id);
+    const sel = selectedPlatforms.has(id) ? 'selected' : '';
+    const badge = configured
+      ? `<div class="p-configured">✓ настроено</div>`
+      : `<div class="p-notconfigured">⚠ нет ключа</div>`;
+    return `<div class="platform-card ${sel}" data-platform="${id}" onclick="togglePlatform('${id}')">
+      <div class="p-icon">${info.icon}</div>
+      <div class="p-name">${info.name}</div>
+      <div class="p-type">${info.type === 'blockchain' ? '⛓ блокчейн' : '📱 соцсеть'}</div>
+      ${badge}
+    </div>`;
+  }).join('');
+}
+
+function togglePlatform(id) {
+  if (selectedPlatforms.has(id)) selectedPlatforms.delete(id);
+  else selectedPlatforms.add(id);
+  document.querySelectorAll('.platform-card').forEach(c => {
+    c.classList.toggle('selected', selectedPlatforms.has(c.dataset.platform));
+  });
+}
+
+function switchEditorTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (i === 0) === (tab === 'write')));
+  const body = document.getElementById('bodyEditor').value;
+  document.getElementById('editorPanel').style.display = tab === 'write' ? '' : 'none';
+  document.getElementById('previewPanel').style.display = tab === 'preview' ? '' : 'none';
+  if (tab === 'preview') {
+    document.getElementById('mdPreview').innerHTML = marked.parse(body || '*Нет содержимого*');
+  }
+}
+
+function mdInsert(before, after) {
+  const ta = document.getElementById('bodyEditor');
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const sel = ta.value.substring(start, end);
+  ta.value = ta.value.substring(0, start) + before + sel + after + ta.value.substring(end);
+  ta.focus();
+  ta.setSelectionRange(start + before.length, start + before.length + sel.length);
+}
+
+// Tags
+const tagInput = document.getElementById('tagInput');
+tagInput.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ',') && tagInput.value.trim()) {
+    e.preventDefault();
+    addTag(tagInput.value.trim().replace(/[,\s]+/g,'').toLowerCase());
+    tagInput.value = '';
+  }
+  if (e.key === 'Backspace' && !tagInput.value && tags.length) {
+    removeTag(tags.length - 1);
+  }
+});
+function addTag(t) {
+  if (!t || tags.includes(t) || tags.length >= 10) return;
+  tags.push(t);
+  renderTags();
+}
+function removeTag(i) {
+  tags.splice(i, 1);
+  renderTags();
+}
+function renderTags() {
+  const wrap = document.getElementById('tagWrap');
+  wrap.querySelectorAll('.tag-chip').forEach(el => el.remove());
+  tags.forEach((t, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'tag-chip';
+    chip.innerHTML = `${escHtml(t)} <span class="remove" onclick="removeTag(${i})">×</span>`;
+    wrap.insertBefore(chip, tagInput);
+  });
+}
+
+// Image upload
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  [...e.dataTransfer.files].forEach(uploadFile);
+});
+function handleFileSelect(e) {
+  [...e.target.files].forEach(uploadFile);
+  e.target.value = '';
+}
+async function uploadFile(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const resp = await fetch(API + '/api/upload', {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + token},
+      body: formData,
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Ошибка загрузки');
+    uploadedImages.push({filename: data.filename, url: data.url});
+    renderImages();
+    showToast('Изображение загружено', 'success');
+  } catch(e) {
+    showToast('Ошибка: ' + e.message, 'error');
+  }
+}
+function removeImage(i) {
+  uploadedImages.splice(i, 1);
+  renderImages();
+}
+function renderImages() {
+  const preview = document.getElementById('imagesPreview');
+  preview.innerHTML = uploadedImages.map((img, i) => `
+    <div class="img-thumb">
+      <img src="${img.url}" alt="img"/>
+      <div class="remove-img" onclick="removeImage(${i})">×</div>
+    </div>`).join('');
+}
+
+// Publish
+async function doPublish() {
+  const title = document.getElementById('postTitle').value.trim();
+  const body = document.getElementById('bodyEditor').value.trim();
+  if (!title) { showToast('Введите заголовок', 'error'); return; }
+  if (!body) { showToast('Введите текст поста', 'error'); return; }
+  if (!selectedPlatforms.size) { showToast('Выберите хотя бы одну платформу', 'error'); return; }
+
+  document.getElementById('publishBtn').disabled = true;
+  document.getElementById('publishProgress').style.display = 'block';
+  document.getElementById('publishResults').style.display = 'none';
+
+  try {
+    const result = await api('/api/publish', 'POST', {
+      title,
+      body,
+      tags,
+      platforms: [...selectedPlatforms],
+      image_filenames: uploadedImages.map(i => i.filename),
+    });
+
+    document.getElementById('publishProgress').style.display = 'none';
+    renderPublishResults(result);
+    showToast(`Готово: ${result.success_count}/${result.total} платформ`, result.success_count === result.total ? 'success' : 'info');
+    await loadDashboard();
+  } catch(e) {
+    document.getElementById('publishProgress').style.display = 'none';
+    showToast('Ошибка: ' + e.message, 'error');
+  } finally {
+    document.getElementById('publishBtn').disabled = false;
+  }
+}
+
+function renderPublishResults(data) {
+  const box = document.getElementById('publishResults');
+  const body = document.getElementById('publishResultsBody');
+  box.style.display = 'block';
+
+  body.innerHTML = Object.entries(data.results).map(([platform, res]) => {
+    const info = allPlatforms[platform] || {};
+    const icon = info.icon || '🔑';
+    const name = info.name || platform;
+    if (res.success) {
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(34,197,94,.07);border-radius:8px;margin-bottom:8px">
+        <span style="font-size:1.2rem">${icon}</span>
+        <div style="flex:1">
+          <div style="font-size:.85rem;font-weight:600">${name}</div>
+          ${res.url ? `<a href="${res.url}" target="_blank" style="font-size:.75rem;color:var(--accent2)">${res.url}</a>` : ''}
+        </div>
+        <span class="result-badge success">✓ OK</span>
+      </div>`;
+    } else {
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(239,68,68,.07);border-radius:8px;margin-bottom:8px">
+        <span style="font-size:1.2rem">${icon}</span>
+        <div style="flex:1">
+          <div style="font-size:.85rem;font-weight:600">${name}</div>
+          <div style="font-size:.73rem;color:var(--danger)">${escHtml(res.error || 'Неизвестная ошибка')}</div>
+        </div>
+        <span class="result-badge failed">✗ Ошибка</span>
+      </div>`;
+    }
+  }).join('');
+}
+
+// ── History ────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = '<div style="padding:20px;color:var(--text2)">Загрузка...</div>';
+  try {
+    const posts = await api('/api/posts');
+    if (!posts.length) { list.innerHTML = '<div style="padding:20px;color:var(--text2)">Постов пока нет</div>'; return; }
+    list.innerHTML = posts.map(p => {
+      const platforms = (p.platforms || []).map(pid => `<span title="${allPlatforms[pid]?.name || pid}">${allPlatforms[pid]?.icon || '🔑'}</span>`).join(' ');
+      const results = (p.results || []).map(r => {
+        const icon = allPlatforms[r.platform]?.icon || '🔑';
+        if (r.status === 'success' && r.result_url) {
+          return `<a href="${r.result_url}" target="_blank" style="text-decoration:none" title="${allPlatforms[r.platform]?.name}">${icon}</a>`;
+        }
+        return `<span style="opacity:.4" title="${r.error_message || 'ошибка'}">${icon}</span>`;
+      }).join(' ');
+      return `<div class="post-item">
+        <div class="post-item-body">
+          <div class="post-title">${escHtml(p.title)}</div>
+          <div class="post-meta">
+            <span><i class="bi bi-calendar3"></i> ${fmtDate(p.created_at)}</span>
+            <span><i class="bi bi-tags"></i> ${(p.tags||[]).slice(0,3).join(', ') || '—'}</span>
+            <span>Ссылки: ${results || '—'}</span>
+          </div>
+        </div>
+        <span class="result-badge ${p.status}">${statusLabel(p.status)}</span>
+      </div>`;
+    }).join('');
+  } catch(e) { list.innerHTML = `<div style="padding:20px;color:var(--danger)">${e.message}</div>`; }
+}
+
+// ── Keys ───────────────────────────────────────────────────────────────────
+function populatePlatformSelect() {
+  const sel = document.getElementById('keyPlatform');
+  sel.innerHTML = '<option value="">— выберите —</option>';
+  Object.entries(allPlatforms).forEach(([id, info]) => {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = `${info.icon} ${info.name}`;
+    sel.appendChild(opt);
+  });
+}
+
+function onPlatformChange() {
+  const platform = document.getElementById('keyPlatform').value;
+  const info = allPlatforms[platform] || {};
+  const isBlockchain = info.type === 'blockchain';
+  document.getElementById('postingKeyField').style.display = isBlockchain ? '' : 'none';
+  document.getElementById('accessTokenField').style.display = !isBlockchain ? '' : 'none';
+
+  // Extra fields per platform
+  const extraWrap = document.getElementById('extraFields');
+  const extraSection = document.getElementById('extraField');
+  extraWrap.innerHTML = '';
+  extraSection.style.display = 'none';
+
+  if (platform === 'vk') {
+    extraSection.style.display = '';
+    extraWrap.innerHTML = `
+      <label class="form-label-sp">Owner ID (например: -123456 для группы)</label>
+      <input id="extraOwnerID" class="input-sp" type="text" placeholder="-123456 или user_id"/>`;
+  } else if (platform === 'facebook') {
+    extraSection.style.display = '';
+    extraWrap.innerHTML = `
+      <label class="form-label-sp">Page ID (ID страницы Facebook)</label>
+      <input id="extraPageID" class="input-sp" type="text" placeholder="123456789"/>`;
+  } else if (platform === 'telegram') {
+    document.getElementById('postingKeyField').style.display = '';
+    document.getElementById('accessTokenField').style.display = 'none';
+    // re-label
+    document.querySelector('#postingKeyField .form-label-sp').textContent = 'Bot Token';
+    document.getElementById('keyPostingKey').placeholder = '123456789:AAF...';
+    extraSection.style.display = '';
+    extraWrap.innerHTML = `
+      <label class="form-label-sp">Channel ID (например: @mychannel)</label>
+      <input id="extraChannelID" class="input-sp" type="text" placeholder="@mychannel"/>`;
+  } else if (platform === 'dzen') {
+    extraSection.style.display = '';
+    extraWrap.innerHTML = `
+      <label class="form-label-sp">Channel ID (ID вашего канала Дзен)</label>
+      <input id="extraChannelDzen" class="input-sp" type="text" placeholder="channel_id"/>`;
+  } else if (isBlockchain) {
+    document.querySelector('#postingKeyField .form-label-sp').textContent = 'Posting Key (приватный)';
+    document.getElementById('keyPostingKey').placeholder = '5J...';
+  }
+}
+
+async function saveKey() {
+  const platform = document.getElementById('keyPlatform').value;
+  const accountName = document.getElementById('keyAccountName').value.trim();
+  const postingKey = document.getElementById('keyPostingKey').value.trim();
+  const accessToken = document.getElementById('keyAccessToken').value.trim();
+
+  if (!platform) { showToast('Выберите платформу', 'error'); return; }
+  if (!accountName) { showToast('Введите имя аккаунта', 'error'); return; }
+
+  const extra = {};
+  const ownerID = document.getElementById('extraOwnerID')?.value.trim();
+  const pageID = document.getElementById('extraPageID')?.value.trim();
+  const channelID = document.getElementById('extraChannelID')?.value.trim();
+  const channelDzen = document.getElementById('extraChannelDzen')?.value.trim();
+  if (ownerID) extra.owner_id = ownerID;
+  if (pageID) extra.page_id = pageID;
+  if (channelID) extra.channel_id = channelID;
+  if (channelDzen) extra.channel_id = channelDzen;
+
+  try {
+    await api('/api/keys', 'POST', {
+      platform,
+      account_name: accountName,
+      posting_key: postingKey || null,
+      access_token: accessToken || null,
+      extra_data: Object.keys(extra).length ? extra : null,
+    });
+    showToast('Ключ сохранён', 'success');
+    userKeys = await api('/api/keys');
+    loadKeys();
+    loadComposePlatforms();
+    // reset form
+    document.getElementById('keyPlatform').value = '';
+    document.getElementById('keyAccountName').value = '';
+    document.getElementById('keyPostingKey').value = '';
+    document.getElementById('keyAccessToken').value = '';
+  } catch(e) {
+    showToast('Ошибка: ' + e.message, 'error');
+  }
+}
+
+async function loadKeys() {
+  userKeys = await api('/api/keys');
+  const list = document.getElementById('keysList');
+  if (!userKeys.length) {
+    list.innerHTML = `<div style="color:var(--text2);font-size:.85rem">Нет настроенных аккаунтов. Добавьте ключ слева.</div>`;
+    return;
+  }
+  list.innerHTML = userKeys.map(k => {
+    const info = allPlatforms[k.platform] || {};
+    return `<div class="key-item">
+      <div class="key-platform">
+        <span class="key-icon">${info.icon || '🔑'}</span>
+        <div class="key-info">
+          <div class="name">${info.name || k.platform}</div>
+          <div class="account">@${k.account_name}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        ${k.has_posting_key ? '<span class="result-badge success">🔑 ключ</span>' : ''}
+        ${k.has_access_token ? '<span class="result-badge success">🎫 токен</span>' : ''}
+        <button class="btn-danger-sp" onclick="deleteKey('${k.platform}')">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteKey(platform) {
+  if (!confirm(`Удалить ключ для ${platform}?`)) return;
+  try {
+    await api(`/api/keys/${platform}`, 'DELETE');
+    showToast('Ключ удалён', 'info');
+    userKeys = await api('/api/keys');
+    loadKeys();
+    loadComposePlatforms();
+  } catch(e) {
+    showToast('Ошибка: ' + e.message, 'error');
+  }
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function statusLabel(s) {
+  return {published:'✓ Опубликован', partial:'⚡ Частично', failed:'✗ Ошибка', publishing:'⏳ Публикуется', draft:'📝 Черновик'}[s] || s;
+}
+function showToast(msg, type='info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast-sp ${type}`;
+  const icons = {success:'✓', error:'✗', info:'ℹ'};
+  toast.innerHTML = `<span>${icons[type] || 'ℹ'}</span><span>${escHtml(msg)}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity .3s'; setTimeout(()=>toast.remove(), 300); }, 4000);
+}
+
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+(async () => {
+  if (token) {
+    try {
+      await initApp();
+    } catch(e) {
+      document.getElementById('authOverlay').style.display = 'flex';
+    }
+  } else {
+    document.getElementById('authOverlay').style.display = 'flex';
+  }
+})();
+</script>
+</body>
+</html>
