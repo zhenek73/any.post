@@ -541,7 +541,9 @@ textarea.input-sp { resize: vertical; font-family: monospace; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
 <script>
 // ── State ──────────────────────────────────────────────────────────────────
-const API = '';
+// Пустая строка = тот же хост (http://localhost:8000/...). Если открыли index.html с диска — бьём в локальный сервер.
+const API = (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:'))
+  ? '' : 'http://127.0.0.1:8000';
 let token = localStorage.getItem('sp_token') || '';
 let currentUser = null;
 let allPlatforms = {};
@@ -800,11 +802,16 @@ function removeImage(i) {
 }
 function renderImages() {
   const preview = document.getElementById('imagesPreview');
-  preview.innerHTML = uploadedImages.map((img, i) => `
+  const origin = (typeof location !== 'undefined' && location.protocol && location.protocol !== 'file:')
+    ? location.origin : API;
+  preview.innerHTML = uploadedImages.map((img, i) => {
+    const src = (img.url && img.url.startsWith('/')) ? (origin + img.url) : (img.url || '');
+    return `
     <div class="img-thumb">
-      <img src="${img.url}" alt="img"/>
+      <img src="${src}" alt="" onerror="this.style.opacity='0.35'; this.title='Файл не найден на сервере (перезагрузите картинку)'"/>
       <div class="remove-img" onclick="removeImage(${i})">×</div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 // Publish

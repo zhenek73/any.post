@@ -22,8 +22,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from passlib.context import CryptContext
 from jose import JWTError, jwt
-from cryptography.fernet import Fernet
 import base64
+import hashlib
+import hmac
 
 import database as db
 
@@ -33,23 +34,41 @@ SECRET_KEY = os.getenv("SECRET_KEY", secrets.token_hex(32))
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 дней
 
-# Ключ шифрования для постинг-ключей пользователей
+# Ключ шифрования постинг-ключей (чистый Python, без внешних зависимостей)
 _app_dir = Path(__file__).parent
-_fernet_local = _app_dir / ".fernet.key"
-_fernet_tmp = Path("/tmp") / "socialpost_fernet.key"
-# Use local path if writable, else /tmp
+_key_file = _app_dir / ".master.key"
 try:
-    _fernet_local.touch(exist_ok=True)
-    FERNET_KEY_PATH = _fernet_local
+    if _key_file.exists():
+        MASTER_KEY = _key_file.read_bytes()
+    else:
+        MASTER_KEY = secrets.token_bytes(32)
+        _key_file.write_bytes(MASTER_KEY)
 except Exception:
-    FERNET_KEY_PATH = _fernet_tmp
-if FERNET_KEY_PATH.exists():
-    FERNET_KEY = FERNET_KEY_PATH.read_bytes()
-else:
-    FERNET_KEY = Fernet.generate_key()
-    FERNET_KEY_PATH.write_bytes(FERNET_KEY)
+    # Fallback: derive from SECRET_KEY (works but doesn't persist across restarts)
+    MASTER_KEY = hashlib.sha256(SECRET_KEY.encode()).digest()
 
-fernet = Fernet(FERNET_KEY)
+
+def _derive_keystream(key: bytes, salt: bytes, length: int) -> bytes:
+    """PBKDF2-derived keystream для XOR-шифрования (чистый Python)."""
+    return hashlib.pbkdf2_hmac("sha256", key, salt, 100_000, dklen=length)
+
+
+def encrypt_key(value: str) -> str:
+    """Шифрует строку (постинг-ключ) — чистый Python, без внешних пакетов."""
+    data = value.encode("utf-8")
+    salt = secrets.token_bytes(32)
+    keystream = _derive_keystream(MASTER_KEY, salt, len(data))
+    encrypted = bytes(a ^ b for a, b in zip(data, keystream))
+    return base64.urlsafe_b64encode(salt + encrypted).decode()
+
+
+def decrypt_key(token: str) -> str:
+    """Расшифровывает строку."""
+    raw = base64.urlsafe_b64decode(token.encode())
+    salt, encrypted = raw[:32], raw[32:]
+    keystream = _derive_keystream(MASTER_KEY, salt, len(encrypted))
+    return bytes(a ^ b for a, b in zip(encrypted, keystream)).decode("utf-8")
+
 
 UPLOAD_DIR = Path(__file__).parent / "static" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -57,7 +76,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 # ─── FastAPI app ───────────────────────────────────────────────────────────────
 
@@ -91,11 +110,6 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     to_encode["exp"] = expire
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
-def encrypt_key(value: str) -> str:
-    return fernet.encrypt(value.encode()).decode()
-
-def decrypt_key(value: str) -> str:
-    return fernet.decrypt(value.encode()).decode()
 
 # ─── Auth dependency ──────────────────────────────────────────────────────────
 
@@ -321,7 +335,11 @@ def _post_to_platform(platform: str, platform_key: dict, title: str, body: str,
 
 
 @app.post("/api/publish")
-async def publish(req: PublishRequest, current_user: dict = Depends(get_current_user)):
+async def publish(
+    req: PublishRequest,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
     """
     Публикует пост сразу на несколько платформ.
     Возвращает результаты по каждой платформе.
@@ -333,8 +351,8 @@ async def publish(req: PublishRequest, current_user: dict = Depends(get_current_
     if not req.platforms:
         raise HTTPException(400, "Выберите хотя бы одну платформу")
 
-    # Строим URL картинок
-    base_url = "http://localhost:8000"
+    # URL картинок для блокчейнов — как к вам зашли в браузере (localhost / 127.0.0.1 / LAN)
+    base_url = str(request.base_url).rstrip("/")
     image_urls = [f"{base_url}/uploads/{fn}" for fn in req.image_filenames]
 
     # Создаём запись о посте

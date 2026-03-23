@@ -40,7 +40,17 @@ echo.
 
 rem Install dependencies
 echo Installing/checking dependencies...
-%PYTHON% -m pip install -r requirements.txt -q
+%PYTHON% -m pip install -r requirements.txt --prefer-binary -q
+if errorlevel 1 (
+    echo.
+    echo ERROR: pip install failed.
+    echo.
+    echo Most likely cause: Python 3.14 is too new for some packages.
+    echo Recommended: install Python 3.11 or 3.12 from https://python.org
+    echo Then delete this .venv folder if present and run start.bat again.
+    pause
+    exit /b 1
+)
 echo [OK] Dependencies ready.
 echo.
 
